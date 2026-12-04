@@ -6,6 +6,8 @@ Takedown watches GitHub's [DMCA repository](https://github.com/github/dmca) and 
 
 Each run checks for notices published since the previous run, matches them against your keywords, posts to the Discord webhooks of every matching instance, and exits. The first run records existing notices without reporting them.
 
+![Takedown notification in Discord](.github/images/notification.png)
+
 ## Configuration
 
 A [Discord Webhook](https://support.discord.com/hc/en-us/articles/228383668-Intro-to-Webhooks) is required to receive notifications.
