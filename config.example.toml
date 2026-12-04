@@ -1,0 +1,59 @@
+#:schema https://raw.githubusercontent.com/EthanC/Takedown/main/config.schema.json
+
+# Takedown configuration. Copy this file to config.toml and edit it.
+#
+# This file holds what Takedown looks for and where it reports. Runtime settings
+# (paths, the DMCA repository, the GitHub token, logging) are set with
+# TAKEDOWN_* environment variables instead; see .env.example. No setting is read
+# from both.
+#
+# Each [[instances]] table is one instance with its own keywords and webhooks.
+# Instances have no names: logs refer to them by position, starting at 0
+# (instances[0], instances[1], ...). Reordering them is harmless.
+#
+# Every instance accepts:
+#   enabled           Whether this instance is checked. Default true.
+#   webhook_urls      Discord webhooks matching notices are posted to. Required.
+#                     A webhook listed by several instances receives each notice
+#                     once, with every keyword that matched.
+#   keywords          Words or phrases to look for, case-insensitively. Required.
+#   require_all       true: every keyword must match, in the filename or the
+#                     body. false: any one is enough. Default false.
+#   match_filename    Look in the filename, as written and with hyphens as
+#                     spaces ("take-two" and "take two" both match
+#                     2026-12-03-take-two.md). Default true.
+#   match_body        Look in the text the submitter wrote, including the
+#                     repository URLs they reported. GitHub's form questions and
+#                     preambles are never matched. Default true.
+#   whole_word        true: "ea" does not match "team". Default false.
+#   takedown_notices  Report takedown notices. Default true.
+#   counter_notices   Report counter notices, which dispute a takedown
+#                     notice. Default true.
+#   retractions       Report retractions, which withdraw an earlier notice.
+#                     Default true.
+#   reversals         Report reversals, which undo an earlier notice.
+#                     Default true.
+#
+# Broad keywords such as "github" match almost every notice, because most
+# notices quote github.com URLs.
+
+[[instances]]
+enabled = true
+webhook_urls = ["https://discord.com/api/webhooks/XXXXXXXX/XXXXXXXX"]
+keywords = ["take-two", "rockstar"]
+require_all = false
+match_filename = true
+match_body = true
+whole_word = false
+takedown_notices = true
+counter_notices = true
+retractions = true
+reversals = true
+
+[[instances]]
+webhook_urls = [
+    "https://discord.com/api/webhooks/XXXXXXXX/XXXXXXXX",
+    "https://discord.com/api/webhooks/YYYYYYYY/YYYYYYYY",
+]
+keywords = ["nintendo", "emulator"]
+require_all = true

@@ -1,0 +1,160 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/EthanC/Takedown/main/config.schema.json",
+  "$defs": {
+    "InstanceSettings": {
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "not": {
+            "description": "match_filename and match_body cannot both be false.",
+            "properties": {
+              "match_filename": {
+                "const": false
+              },
+              "match_body": {
+                "const": false
+              }
+            },
+            "required": [
+              "match_filename",
+              "match_body"
+            ]
+          }
+        },
+        {
+          "not": {
+            "description": "takedown_notices, counter_notices, retractions, and reversals cannot all be false.",
+            "properties": {
+              "takedown_notices": {
+                "const": false
+              },
+              "counter_notices": {
+                "const": false
+              },
+              "retractions": {
+                "const": false
+              },
+              "reversals": {
+                "const": false
+              }
+            },
+            "required": [
+              "takedown_notices",
+              "counter_notices",
+              "retractions",
+              "reversals"
+            ]
+          }
+        }
+      ],
+      "description": "Keywords to look for in new notices, and the webhooks matching notices are posted to.",
+      "properties": {
+        "enabled": {
+          "default": true,
+          "description": "Whether this instance is checked.",
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "webhook_urls": {
+          "description": "Discord webhooks matching notices are posted to. A webhook shared with another instance receives each notice once.",
+          "items": {
+            "format": "uri",
+            "maxLength": 2083,
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Webhook Urls",
+          "type": "array"
+        },
+        "keywords": {
+          "description": "Words or phrases to look for, matched case-insensitively.",
+          "items": {
+            "$ref": "#/$defs/Keyword"
+          },
+          "minItems": 1,
+          "title": "Keywords",
+          "type": "array"
+        },
+        "require_all": {
+          "default": false,
+          "description": "Require every keyword to match (in the filename or the body) instead of any one.",
+          "title": "Require All",
+          "type": "boolean"
+        },
+        "match_filename": {
+          "default": true,
+          "description": "Look for keywords in the notice's filename, as written and with hyphens as spaces.",
+          "title": "Match Filename",
+          "type": "boolean"
+        },
+        "match_body": {
+          "default": true,
+          "description": "Look for keywords in the text the submitter wrote. GitHub's form questions and preambles are never matched.",
+          "title": "Match Body",
+          "type": "boolean"
+        },
+        "whole_word": {
+          "default": false,
+          "description": "Match keywords only as whole words, so \"ea\" does not match \"team\".",
+          "title": "Whole Word",
+          "type": "boolean"
+        },
+        "takedown_notices": {
+          "default": true,
+          "description": "Report takedown notices.",
+          "title": "Takedown Notices",
+          "type": "boolean"
+        },
+        "counter_notices": {
+          "default": true,
+          "description": "Report counter notices, which dispute a takedown notice.",
+          "title": "Counter Notices",
+          "type": "boolean"
+        },
+        "retractions": {
+          "default": true,
+          "description": "Report retractions, which withdraw an earlier notice.",
+          "title": "Retractions",
+          "type": "boolean"
+        },
+        "reversals": {
+          "default": true,
+          "description": "Report reversals, which undo an earlier notice.",
+          "title": "Reversals",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "webhook_urls",
+        "keywords"
+      ],
+      "title": "Instance",
+      "type": "object"
+    },
+    "Keyword": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Instances that report matching GitHub DMCA notices to Discord.",
+  "properties": {
+    "instances": {
+      "description": "Each instance has its own keywords and webhooks. Instances have no names; logs refer to them by index, starting at 0.",
+      "items": {
+        "$ref": "#/$defs/InstanceSettings"
+      },
+      "minItems": 1,
+      "title": "Instances",
+      "type": "array"
+    }
+  },
+  "required": [
+    "instances"
+  ],
+  "title": "Takedown configuration",
+  "type": "object"
+}

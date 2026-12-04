@@ -221,3 +221,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Takedown local configuration and data
+config.toml
+takedown.db
+takedown.db-*
