@@ -55,18 +55,23 @@ tests/
 
 The tree listing is used instead of the compare API because compare silently drops files beyond 300. Every file under an all-digit top-level directory counts as a notice, because GitHub sometimes publishes under a mistyped path (`2026/111/`) and moves it days later; the move is then a rename.
 
+API budget: a run with nothing new makes 1 API request; otherwise 2, plus one per changed year directory, plus one publication lookup per matched notice. The raw host does not count against the limit, so an unauthenticated run (60 requests per hour) every five minutes stays within it. Keep it that way; the README promises it.
+
+A lost database makes every run a first run, which reports nothing; the runner warns each time it seeds.
+
 ## Parsing rules
 
 - Only text the submitter wrote is matched. GitHub's preambles (a leading block opening with one of `PREAMBLE_OPENERS`, holding no other paragraph than those in `PREAMBLE_CONTINUATIONS`, and ended by `---`) and form questions are removed; otherwise keywords such as "npm", "fork", or "license" would match every notice.
 - Form questions are recognised from `QUESTIONS`, a catalogue of normalised prefixes (see `normalize()`), or as any bold text filling its line and ending in `?` or `:`. Keep catalogue entries ASCII and lowercase. Add new GitHub form questions there, with the `Role` that says what their answer is used for. A `Role.STATEMENT` question drops only the one paragraph answering it.
 - Keywords and notice text are compared after `normalize()`, which keeps angle brackets (`<legal@acme.example>`). The body is also matched with HTML tags removed (`without_tags()`), which is how questions are recognised.
+- Keywords shorter than `SHORT_KEYWORD` (3) characters match inside other words unless `whole_word` is on; `matcher.short_keywords()` lists them and the runner warns about each instance that has any.
 - Anything unrecognised is kept. A missed notice is worse than an extra one.
 - Repositories are rebuilt from validated `owner/repo` parts. Submitted URLs are never put in a masked link.
 
 ## Error handling rules
 
 - Raise a `TakedownError` subclass for anything expected. Never let niquests, pydantic, or SQLAlchemy exceptions escape their module.
-- A `FetchError` with `unavailable=True` means GitHub is down, unreachable, or rate limiting, so other requests would fail too (`GitHub._get()` decides; a secondary rate limit is recognised from `Retry-After`, a 429, or a 403 whose body names it). `Retry-After` is never left to urllib3, which would sleep for as long as a 5xx asks. The runner then stops and sets `Summary.unavailable` (exit 1), leaving the rest for the next run; a failed publication lookup only stops further lookups. `Checkpoint.failures` counts such runs in a row: they log with `logger.bind(quiet=True)`, which keeps them out of Discord, until the `ALERT_AFTER`th logs an error, and the recovery after an alert logs a warning.
+- A `FetchError` with `unavailable=True` means GitHub is down, unreachable, or rate limiting, so other requests would fail too (`GitHub._get()` decides; a secondary rate limit is recognised from `Retry-After`, a 429, or a 403 whose body names it). Timeouts, connection failures, and 5xx are retried 3 times with backoff capped at 30 seconds. A secondary rate limit asking for at most `MAX_RATE_LIMIT_WAIT` (60) seconds is waited out up to `RATE_LIMIT_RETRIES` times; a longer wait or an exhausted hourly limit fails the request. `Retry-After` is never left to urllib3, which would sleep for as long as a 5xx asks. The runner then stops and sets `Summary.unavailable` (exit 1), leaving the rest for the next run; a failed publication lookup only stops further lookups. `Checkpoint.failures` counts such runs in a row: they log with `logger.bind(quiet=True)`, which keeps them out of Discord, until the `ALERT_AFTER`th logs an error, and the recovery after an alert logs a warning.
 - Any other failure during seeding or discovery aborts the run (exit 1). Other failures for one notice (download, publication lookup, delivery) are logged and the notice is retried next run; they never fail the run.
 - `DiscordNotifier.send()` never raises: it returns a `Delivery` whose `Outcome` the runner acts on. HTTP 400/413 and Clyde `ValueError` retry once with a minimal message; 401/403/404 skip the webhook for the rest of the run; everything else is transient.
 - Never log a webhook URL or token. Refer to webhooks by where they are configured (`instances[0].webhook_urls[1]`); the database stores `webhook_key()` (SHA-256) only. `describe()` redacts tokens from transport errors. As a backstop, `logs.redact()` (Loguru's patcher) removes Discord webhook paths from every message, and the HTTP stack's loggers (`HTTP_LOGGERS`) are held at info level because their debug records quote request paths.
